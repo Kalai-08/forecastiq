@@ -10,7 +10,7 @@ class Settings(BaseSettings):
     JWT_ALGORITHM: str = "HS256"
     CORS_ORIGIN: list[str] = ["http://localhost:5173"]
 
-    @field_validator
+    @field_validator("SECRET_KEY")
     @classmethod
     def secret_must_be_strong(cls, v: str) -> str:
         if len(v) < 32:
