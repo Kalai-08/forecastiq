@@ -1,39 +1,17 @@
 import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+
 import pandas as pd
+from app.services.csv_validation import validate_sales
 
-REQUIRED = ["date", "product", "units_sold"]
+df = pd.read_csv(sys.argv[1], dtype = str, keep_default_na = False)
+errors = validate_sales(df)
 
-def check(path: str) -> list[str]:
-    errors = []
-    df = pd.read_csv(path)
-
-    if list(df.columns) != REQUIRED:
-        return [f"Columns must be exactly {REQUIRED}, got {list(df.columns)}"]
-
-    dates = pd.to_datetime(
-        df["date"],
-        format = "%Y-%m-%d",
-        errors = "coerce"
-    )
-    for i in df.index[dates.isna()]:
-        errors.append(f"Row {i+2}: invalid date '{df.loc[i, 'date']}'")
-
-    for i in df.index[df["product"].isna() | (df["product"].astype(str).str.strip() == "")]:
-        errors.append(f"Row {i+2}: product is empty")
-
-    units = pd.to_numeric(
-        df["units_sold"],
-        errors = "coerce"
-    )
-    for i in df.index[units.isna() | (units < 0) | (units % 1 != 0)]:
-        errors.append(f"Row {i+2}: units_sold must be integer, got '{df.loc[i, 'units_sold']}'")
-
-    dup = df.duplicated(["date", "product"], keep = "first")
-    for i in df.index[dup]:
-        errors.append(f"Row {i+2}: duplicated date and product")
-
-    return errors 
-
-if __name__ == "__main__":
-    errs = check(sys.argv[1])
-    print ("OK" if not errs else "\n".join(errs[:20]))
+if not errors:
+    print("OK")
+else:
+    for e in errors[:20]:
+        print(f"Row {e.row}: {e.message}")
+    print(f"{len(errors)} error(s) total")
