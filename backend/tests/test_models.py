@@ -1,0 +1,44 @@
+import pytest
+from sqlalchemy.exc import IntegrityError
+
+from app.models import Membership, Role, Shop, User
+
+def make_user(email: str = "owner@example.com") -> User:
+    return User(email=email, password_hash="dummy-hash")
+
+def test_create_user_shop_membership(db_session):
+    user = make_user()
+    shop = Shop(name="Test Shop")
+    db_session.add_all([user, shop])
+    db_session.flush()  # sends the INSERTs so that user.id and shop.id exist
+
+    membership = Membership(user_id=user.id, shop_id=shop.id, role=Role.owner)
+    db_session.add(membership)
+    db_session.commit()
+
+    assert membership.id is not None
+    assert membership.role is Role.owner
+    # these two values come from the database-side defaults
+    assert user.is_active is True
+    assert user.is_platform_admin is False
+
+def test_duplicate_email_fails(db_session):
+    db_session.add(make_user())
+    db_session.commit()
+
+    db_session.add(make_user())
+    with pytest.raises(IntegrityError, match="users.email"):
+        db_session.commit()
+
+def test_duplicate_membership_fails(db_session):
+    user = make_user()
+    shop = Shop(name="Test Shop")
+    db_session.add_all([user, shop])
+    db_session.flush()
+    db_session.add(Membership(user_id=user.id, shop_id=shop.id, role=Role.owner))
+    db_session.commit()
+
+    # a different role must still be rejected: one membership per user per shop
+    db_session.add(Membership(user_id=user.id, shop_id=shop.id, role=Role.viewer))
+    with pytest.raises(IntegrityError, match="memberships.user_id, memberships.shop_id"):
+        db_session.commit()
