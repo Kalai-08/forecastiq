@@ -4,6 +4,7 @@ from sqlalchemy.orm import sessionmaker
 from sqlalchemy.pool import StaticPool
 from fastapi.testclient import TestClient
 
+import app.models  # noqa: F401
 from app.main import app
 from app.core.database import get_db, Base
 
@@ -31,4 +32,12 @@ def client():
     with TestClient(app) as c:
         yield c
     app.dependency_overrides.clear()
+    engine.dispose()
+
+@pytest.fixture
+def db_session():
+    engine = create_engine("sqlite://", connect_args={"check_same_thread": False}, poolclass=StaticPool)
+    Base.metadata.create_all(bind=engine)
+    with sessionmaker(bind=engine, autoflush=False)() as session:
+        yield session
     engine.dispose()
