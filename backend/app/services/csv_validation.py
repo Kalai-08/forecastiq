@@ -33,9 +33,9 @@ def validate_sales(df: pd.DataFrame) -> list[RowError]:
         errors = "coerce"
     )
     for i in df.index[units.isna() | (units < 0) | (units % 1 != 0)]:
-        errors.append(RowError(i+2, f"units_sold must be integer, got '{df.loc[i, 'units_sold']}'"))
+        errors.append(RowError(i+2, f"units_sold must be an integer >= 0, got '{df.loc[i, 'units_sold']}'"))
 
-    dup = df.duplicated(["date", "product"], keep = "first")
+    dup = df.assign(product = df["product"].str.strip()).duplicated(["date", "product"], keep = "first")
     for i in df.index[dup]:
         errors.append(RowError(i+2, f"duplicated date and product"))
 
