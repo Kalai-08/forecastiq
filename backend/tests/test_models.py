@@ -42,3 +42,16 @@ def test_duplicate_membership_fails(db_session):
     db_session.add(Membership(user_id=user.id, shop_id=shop.id, role=Role.viewer))
     with pytest.raises(IntegrityError, match="memberships.user_id, memberships.shop_id"):
         db_session.commit()
+
+def test_email_is_trimmed_and_lowercase():
+    user = User(email=" Test@Example.Com ", password_hash="x")
+    assert user.email == "test@example.com"
+
+def test_email_is_unique_ignoring_case(db_session):
+    db_session.add(User(email="A@x.com", password_hash="x"))
+    db_session.commit()
+
+    db_session.add(User(email="a@x.com", password_hash="x"))
+    with pytest.raises(IntegrityError):
+        db_session.commit()
+    db_session.rollback()
