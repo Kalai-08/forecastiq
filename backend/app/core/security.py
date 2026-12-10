@@ -2,9 +2,9 @@ from datetime import datetime, timezone, timedelta
 
 import jwt
 from argon2 import PasswordHasher
-from argon2.exceptions import VerifyMismatchError, InvalidHashError
+from argon2.exceptions import VerificationError, InvalidHashError
 
-from app.core.config import Settings
+from app.core.config import settings
 
 _ph = PasswordHasher()
 
@@ -13,27 +13,27 @@ def hash_password(password : str) -> str:
 
 def verify_password(password : str, password_hash : str) -> bool:
     try:
-        return _ph.verify(password, password_hash)
-    except(VerifyMismatchError, InvalidHashError):
+        return _ph.verify(password_hash, password)
+    except(VerificationError, InvalidHashError):
         return False
 
-def create_access_token(user_id : str) -> str:
+def create_access_token(user_id : int) -> str:
     now = datetime.now(timezone.utc)
 
     payload = {
         "sub" : str(user_id),
         "iat" : now,
-        "exp" : now + timedelta(minutes=Settings.ACCESS_TOKEN_EXPIRE_MINUTES)
+        "exp" : now + timedelta(minutes=settings.ACCESS_TOKEN_EXPIRE_MINUTES)
     }
 
-    return jwt.decode(payload, Settings.SECRET_KEY, Settings.JWT_ALGORITHM)
+    return jwt.encode(payload, settings.SECRET_KEY, algorithm=settings.JWT_ALGORITHM)
 
 def decode_access_token(token : str) -> int | None:
     try:
         payload = jwt.decode(
             token,
-            Settings.SECRET_KEY,
-            algorithms=[Settings.JWT_ALGORITHM],
+            settings.SECRET_KEY,
+            algorithms=[settings.JWT_ALGORITHM],
             options={
                 "require" : ["sub", "iat", "exp"]
             }
