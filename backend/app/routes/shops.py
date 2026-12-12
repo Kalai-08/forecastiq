@@ -20,7 +20,7 @@ def create_shop(payload : ShopCreate, db : Session = Depends(get_db), current_us
     if db.scalar(select(Membership.id).where(Membership.user_id == current_user.id)):
         raise duplicate
 
-    shop = ShopCreate(name = payload.name)
+    shop = Shop(name = payload.name)
     db.add(shop)
 
     try:
