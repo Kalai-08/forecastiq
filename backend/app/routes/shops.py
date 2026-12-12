@@ -1,0 +1,40 @@
+from fastapi import APIRouter, Depends, status, HTTPException
+from sqlalchemy import select
+from sqlalchemy.orm import Session
+from sqlalchemy.exc import IntegrityError
+
+from app.core.database import get_db
+from app.schemas.shop import ShopOut, ShopCreate
+from app.core.deps import get_current_user
+from app.models import User, Shop, Membership, Role
+
+router = APIRouter(prefix="/shops", tags=["shops"])
+
+@router.post("", status_code=status.HTTP_201_CREATED, response_model=ShopOut)
+def create_shop(payload : ShopCreate, db : Session = Depends(get_db), current_user : User = Depends(get_current_user)):
+    duplicate = HTTPException(
+        status.HTTP_409_CONFLICT, 
+        detail="You already have a shop"
+    )
+
+    if db.scalar(select(Membership.id).where(Membership.user_id == current_user.id)):
+        raise duplicate
+
+    shop = ShopCreate(name = payload.name)
+    db.add(shop)
+
+    try:
+        db.flush() # to get shop id
+        membership = Membership(
+            user_id = current_user.id,
+            shop_id = shop.id,
+            role=Role.owner
+        )
+        db.add(membership)
+        db.commit()
+    except(IntegrityError):
+        db.rollback()
+        raise duplicate
+
+    db.refresh(shop);
+    return shop
