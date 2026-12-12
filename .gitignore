@@ -21,3 +21,4 @@ frontend/dist/
 __pycache__/
 .pytest_cache/
 dev.db
+*.db
