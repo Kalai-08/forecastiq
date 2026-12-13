@@ -7,6 +7,7 @@ from app.core.database import get_db
 from app.schemas.shop import ShopOut, ShopCreate
 from app.core.deps import get_current_user
 from app.models import User, Shop, Membership, Role
+from app.schemas.Membership import MembershipOut
 
 router = APIRouter(prefix="/shops", tags=["shops"])
 
@@ -38,3 +39,15 @@ def create_shop(payload : ShopCreate, db : Session = Depends(get_db), current_us
 
     db.refresh(shop);
     return shop
+
+@router.get("/me", response_model=MembershipOut)
+def get_my_shop(db : Session = Depends(get_db), current_user : User = Depends(get_current_user)):
+    membership = db.scalar(select(Membership).where(Membership.user_id == current_user.id))
+
+    if membership:
+        return membership
+    else:
+        raise HTTPException(
+            404,
+            detail="No shop yet"
+        )
