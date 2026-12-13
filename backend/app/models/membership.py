@@ -14,7 +14,7 @@ class Role(str, enum.Enum):
 class Membership(Base):
     __tablename__ = "memberships"
 
-    __table_args__ = (UniqueConstraint("user_id", "shop_id"),)
+    __table_args__ = (UniqueConstraint("user_id"),)
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
     user_id: Mapped[int] = mapped_column(Integer, ForeignKey("users.id", ondelete="CASCADE"), index=True)

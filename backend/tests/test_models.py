@@ -40,7 +40,7 @@ def test_duplicate_membership_fails(db_session):
 
     # a different role must still be rejected: one membership per user per shop
     db_session.add(Membership(user_id=user.id, shop_id=shop.id, role=Role.viewer))
-    with pytest.raises(IntegrityError, match="memberships.user_id, memberships.shop_id"):
+    with pytest.raises(IntegrityError, match="memberships.user_id"):
         db_session.commit()
 
 def test_email_is_trimmed_and_lowercase():
