@@ -1,10 +1,11 @@
-from fastapi import Depends
+from contextlib import contextmanager
+
+from sqlalchemy import select
+from sqlalchemy.orm import Session
 
 from app.core.database import get_db
-from app.schemas.shop import ShopCreate 
-from app.models import User
-from app.core.security import hash_password
-from app.routes.shops import create_shop
+from app.main import app
+from app.models import Shop
 
 CREDENTIALS = {"email": "owner@example.com", "password": "strongpass123"}
 
@@ -25,6 +26,18 @@ def test_second_shop_returns_409(client):
 
     response = client.post("/shops", json={"name" : "Shop2"}, headers=headers)
     assert response.status_code == 409
+
+def test_race_past_the_precheck_returns_409_without_orphan_shop(client, monkeypatch):
+    headers = auth_headers(client)
+    client.post("/shops", json={"name": "First"}, headers=headers)
+    # make the pre-check miss, as it would if two requests arrived together
+    with monkeypatch.context() as patch:
+        patch.setattr(Session, "scalar", lambda *args, **kwargs: None)
+        response = client.post("/shops", json={"name": "Second"}, headers=headers)
+
+    assert response.status_code == 409
+    with contextmanager(app.dependency_overrides[get_db])() as db:
+        assert db.scalars(select(Shop.name)).all() == ["First"]
 
 def test_without_token_returns_401(client):
     assert client.post("/shops", json={"name" : "Shop1"}).status_code == 401

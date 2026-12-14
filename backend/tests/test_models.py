@@ -33,13 +33,14 @@ def test_duplicate_email_fails(db_session):
 def test_duplicate_membership_fails(db_session):
     user = make_user()
     shop = Shop(name="Test Shop")
-    db_session.add_all([user, shop])
+    other_shop = Shop(name="Other Shop")
+    db_session.add_all([user, shop, other_shop])
     db_session.flush()
     db_session.add(Membership(user_id=user.id, shop_id=shop.id, role=Role.owner))
     db_session.commit()
 
-    # a different role must still be rejected: one membership per user per shop
-    db_session.add(Membership(user_id=user.id, shop_id=shop.id, role=Role.viewer))
+    # a different shop must still be rejected: one shop per user
+    db_session.add(Membership(user_id=user.id, shop_id=other_shop.id, role=Role.viewer))
     with pytest.raises(IntegrityError, match="memberships.user_id"):
         db_session.commit()
 
