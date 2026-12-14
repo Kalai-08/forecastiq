@@ -20,3 +20,10 @@ def mape(y_true, y_pred) -> float:
     if not mask.any():
         return float("nan")
     return float(np.mean(np.abs((y_true[mask] - y_pred[mask]) / y_true[mask])) * 100)
+
+def rolling_origin_splits(series: pd.Series, test_days: int = 28, n_windows: int = 6):
+    splits = []
+    for w in range(n_windows - 1, -1, -1):
+        end = len(series) - w * test_days
+        splits.append((series.iloc[: end - test_days], series.iloc[end - test_days : end]))
+    return splits
