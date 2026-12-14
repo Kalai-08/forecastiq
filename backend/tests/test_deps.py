@@ -1,17 +1,33 @@
+from contextlib import contextmanager
+
 import pytest
 from fastapi import FastAPI, Depends
 from fastapi.testclient import TestClient
+from sqlalchemy import select
 
 from app.main import app
 from app.core.database import get_db
-from app.core.deps import get_current_membership
+from app.core.deps import get_current_membership, require_shop_roles
 from app.models import Membership
+from app.models.membership import Role
 
 mini_app = FastAPI()
 
 @mini_app.get("/whoami")
 def whoami(membership: Membership = Depends(get_current_membership)):
     return {"shop_id": membership.shop_id, "role": membership.role}
+
+@mini_app.get("/owner-only")
+def owner_only(membership : Membership = Depends(require_shop_roles(Role.owner))):
+    return {"role": membership.role}
+
+@mini_app.get("/owner-analyst")
+def owner_analyst(membership : Membership = Depends(require_shop_roles(Role.owner, Role.analyst))):
+    return {"role": membership.role}
+
+@mini_app.get("/all-roles")
+def all_roles(membership : Membership = Depends(require_shop_roles(Role.owner, Role.analyst, Role.viewer))):
+    return {"role": membership.role}
 
 @pytest.fixture
 def mini_client(client):
@@ -41,3 +57,35 @@ def test_user_without_shop_gets_403(client, mini_client):
 
 def test_without_token_gets_401(mini_client):
     assert mini_client.get("/whoami").status_code == 401
+
+def set_role(role):
+    with contextmanager(app.dependency_overrides[get_db])() as db:
+        membership = db.scalar(select(Membership))
+        membership.role = role
+        db.commit()
+
+@pytest.mark.parametrize("path, role, expected", [
+    ("/owner-only", Role.owner, 200),
+    ("/owner-only", Role.analyst, 403),
+    ("/owner-only", Role.viewer, 403),
+    ("/owner-analyst", Role.owner, 200),
+    ("/owner-analyst", Role.analyst, 200),
+    ("/owner-analyst", Role.viewer, 403),
+    ("/all-roles", Role.owner, 200),
+    ("/all-roles", Role.analyst, 200),
+    ("/all-roles", Role.viewer, 200),
+])
+def test_require_shop_roles(client, mini_client, path, role, expected):
+    headers = auth_headers(client)
+    client.post("/shops", json={"name": "MyShop"}, headers=headers)
+    set_role(role)
+
+    response = mini_client.get(path, headers=headers)
+
+    assert response.status_code == expected
+    if expected == 200:
+        assert response.json() == {"role": role.value}
+
+def test_require_shop_roles_needs_at_least_one_role():
+    with pytest.raises(ValueError):
+        require_shop_roles()
