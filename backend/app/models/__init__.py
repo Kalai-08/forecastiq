@@ -1,5 +1,6 @@
 from app.models.membership import Membership, Role
 from app.models.shop import Shop
 from app.models.user import User
+from app.models.audit_log import AuditEvent, AuditLog
 
-__all__ = ["Membership", "Role", "Shop", "User"]
+__all__ = ["Membership", "Role", "Shop", "User", "AuditLog", "AuditEvent"]
