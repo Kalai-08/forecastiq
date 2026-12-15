@@ -41,3 +41,13 @@ def db_session():
     with sessionmaker(bind=engine, autoflush=False)() as session:
         yield session
     engine.dispose()
+
+@pytest.fixture
+def audit_db(client):
+    override_get_db = app.dependency_overrides[get_db]
+    gen = override_get_db()
+    db = next(gen)
+
+    yield db
+
+    db.close()

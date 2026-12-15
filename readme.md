@@ -14,7 +14,7 @@ Small shops often order stock by gut feeling: order too little and customers lea
 | Repo, branch protection, pull request reviews | Done |
 | Backend skeleton (FastAPI, settings from environment, `/health`) | Done |
 | Tests and CI (pytest, GitHub Actions) | Done |
-| Database models and Alembic migrations (users, shops, memberships) | Done |
+| Database models and Alembic migrations (users, shops, memberships, audit_logs) | Done |
 | Auth, shops and roles | Planned |
 | CSV upload, validation and cleaning | Planned |
 | Forecast models and evaluation | Planned |
@@ -142,6 +142,8 @@ Tests use dummy settings and an in-memory SQLite database, so they need neither 
 ## Data model (planned)
 
 users, shops, memberships (user, shop and role), products, sales (unique per shop, product and date), model_versions, forecasts, alerts, audit_logs. Details are in [docs](docs/).
+
+`audit_logs` already exists. It records security events (`register`, `login`, `login_blocked`, `shop_created`) with the attempted email, IP and success flag, and never a password, token or hash. `event` is a plain string so new events need no migration, and `user_id` and `shop_id` are nullable with `ON DELETE SET NULL`, so the history survives deletes and failed logins from unknown emails can be stored. The login lockout will count failed attempts from this table, so it needs no separate counter table.
 
 ## Forecasting approach
 
