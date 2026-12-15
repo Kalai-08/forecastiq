@@ -66,11 +66,11 @@ def import_sales(db: Session, shop_id: int, clean: pd.DataFrame) -> ImportResult
             sale.units_sold = units
             updated += 1
 
-        db.commit()
-        return ImportResult(
-            rows = len(clean),
-            inserted = inserted,
-            updated = updated,
-            products = names 
-        )
+    db.commit()
+    return ImportResult(
+        rows = len(clean),
+        inserted = inserted,
+        updated = updated,
+        products = names 
+    )
 

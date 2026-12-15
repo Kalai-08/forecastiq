@@ -5,4 +5,4 @@ class UploadResult(BaseModel):
     rows: int
     inserted: int
     updated: int 
-    producted: list[str]
+    products: list[str]
