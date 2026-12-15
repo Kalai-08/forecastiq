@@ -1,7 +1,7 @@
 import pytest
 from sqlalchemy.exc import IntegrityError
 
-from app.models import Membership, Role, Shop, User
+from app.models import Membership, Role, Shop, User, AuditLog, AuditEvent
 
 def make_user(email: str = "owner@example.com") -> User:
     return User(email=email, password_hash="dummy-hash")
@@ -56,3 +56,21 @@ def test_email_is_unique_ignoring_case(db_session):
     with pytest.raises(IntegrityError):
         db_session.commit()
     db_session.rollback()
+
+def test_audit_log_with_out_user_id_and_shop_id(db_session):
+    auditlog = AuditLog(
+        event = AuditEvent.login_blocked.value, 
+        email = "ghost@example.com", 
+        ip="1.2.3.4", 
+        success=False
+    )
+
+    db_session.add(auditlog)
+    db_session.commit()
+
+    assert auditlog.id is not None
+    assert auditlog.user_id is None
+    assert auditlog.shop_id is None
+    assert auditlog.created_at is not None
+    assert auditlog.success is False
+    assert auditlog.detail is None
