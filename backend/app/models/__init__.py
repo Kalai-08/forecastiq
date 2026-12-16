@@ -4,5 +4,6 @@ from app.models.user import User
 from app.models.product import Product
 from app.models.sale import Sale
 from app.models.audit_log import AuditEvent, AuditLog
+from app.models.model_version import ModelVersion
 
-__all__ = ["Membership", "Role", "Shop", "User", "Sale", "Product", "AuditLog", "AuditEvent"]
+__all__ = ["Membership", "Role", "Shop", "User", "Sale", "Product", "AuditLog", "AuditEvent", "ModelVersion"]
