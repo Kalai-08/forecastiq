@@ -4,7 +4,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
 from app.core.config import settings
-from app.routes import auth, shops
+from app.routes import auth, shops, uploads 
 
 app = FastAPI(title="forecastiq")
 
@@ -18,6 +18,7 @@ app.add_middleware(
 
 app.include_router(auth.router)
 app.include_router(shops.router)
+app.include_router(uploads.router)
 
 @app.exception_handler(RequestValidationError)
 async def validation_error_without_input(request: Request, exc: RequestValidationError) -> JSONResponse:
