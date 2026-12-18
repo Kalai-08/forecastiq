@@ -59,11 +59,6 @@ def audit_db(client):
 
 @pytest.fixture
 def pg_client():
-    """Client backed by a real PostgreSQL test database (FK checks, real constraints).
-
-    Skipped unless TEST_DATABASE_URL is set. It must point to a throwaway database:
-    all tables are dropped before and after each test.
-    """
     url = os.environ.get("TEST_DATABASE_URL")
     if not url:
         pytest.skip("TEST_DATABASE_URL not set")
