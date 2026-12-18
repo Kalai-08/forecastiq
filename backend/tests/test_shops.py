@@ -6,6 +6,7 @@ from sqlalchemy.orm import Session
 from app.core.database import get_db
 from app.main import app
 from app.models import Shop
+from app.models.audit_log import AuditLog
 
 CREDENTIALS = {"email": "owner@example.com", "password": "strongpass123"}
 
@@ -47,3 +48,21 @@ def test_shop_without_name_returns_422(client):
 
     assert client.post("/shops", json={"name":""}, headers=headers).status_code == 422
     assert client.post("/shops", json={"name":"   "}, headers=headers).status_code == 422
+
+def test_race_returns_409_on_postgres(pg_client, monkeypatch):
+    # SQLite does not enforce foreign keys, so only PostgreSQL catches a stale shop_id in the audit row
+    headers = auth_headers(pg_client)
+    assert pg_client.post("/shops", json={"name": "First"}, headers=headers).status_code == 201
+
+    with monkeypatch.context() as patch:
+        patch.setattr(Session, "scalar", lambda *args, **kwargs: None)
+        response = pg_client.post("/shops", json={"name": "Second"}, headers=headers)
+
+    assert response.status_code == 409
+    with contextmanager(app.dependency_overrides[get_db])() as db:
+        assert db.scalars(select(Shop.name)).all() == ["First"]
+        failed = db.scalars(
+            select(AuditLog).where(AuditLog.event == "shop_created", AuditLog.success.is_(False))
+        ).all()
+        assert len(failed) == 1
+        assert failed[0].shop_id is None

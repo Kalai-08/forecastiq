@@ -51,7 +51,6 @@ def create_shop(payload : ShopCreate, request : Request, db : Session = Depends(
             event=AuditEvent.shop_created,
             request=request,
             user_id = current_user.id,
-            shop_id = shop.id,
             email=current_user.email,
             success=False,
             detail="User already had a shop (race)"
