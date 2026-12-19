@@ -6,6 +6,7 @@ from sqlalchemy.orm import Session
 from app.core.database import get_db
 from app.core.deps import get_current_user
 from app.core.security import create_access_token, hash_password, verify_password
+from app.core.ratelimit import login_lock_seconds
 from app.models import User
 from app.models.audit_log import AuditEvent
 from app.core.audit_log import log_event
@@ -61,6 +62,24 @@ def register(payload: UserCreate, request: Request, db: Session = Depends(get_db
 def login(payload: LoginRequest, request : Request, db: Session = Depends(get_db)):
     user = db.scalar(select(User).where(User.email == payload.email))
     stored_hash = user.password_hash if user else _DUMMY_HASH
+
+    seconds = login_lock_seconds(db, email=payload.email, ip=request.client.host if request.client else None)
+    if seconds > 0:
+        log_event(
+            db=db,
+            event=AuditEvent.login_blocked,
+            request=request,
+            email=payload.email,
+            success=False,
+            detail="Too many failed attempts"
+        )
+
+        raise HTTPException(
+            status.HTTP_429_TOO_MANY_REQUESTS,
+            detail="Too many failed attempts. Try again later.",
+            headers={"Retry-After": str(seconds)},
+        )
+    
     password_ok = verify_password(payload.password, stored_hash)
 
     if user is None or not password_ok or not user.is_active:
