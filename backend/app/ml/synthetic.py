@@ -15,7 +15,7 @@ def make_sales(n_products, n_days, seed) -> pd.DataFrame:
     for p in range(n_products):
         b = rng.uniform(20, 200)
         gamma = rng.uniform(-0.05, 0.3)
-        eps = rng.normal(0,sigma, size=n_days) #normal curve with mean 0 and variance sigma
+        eps = rng.normal(0,sigma, size=n_days) #normal curve with mean 0 and variance std dev
         units = np.maximum(0,np.round(b + gamma*t + s_day + eps)).astype(int)
 
         mask = rng.random(n_days) < 0.02
