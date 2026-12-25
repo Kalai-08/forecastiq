@@ -1,0 +1,16 @@
+import pandas as pd
+
+def split_by_time(df: pd.DataFrame, horizon_days: int = 28) -> tuple[pd.DataFrame, pd.DataFrame]:
+    """Split by date: the last horizon_days are test, everything earlier is train.
+
+    Why not a random split: in real use we only know the past and predict the
+    future. A random split puts later days in train and earlier days in test,
+    so the model peeks at the future (leakage). The test score then looks better
+    than what we would get in real use.
+    """
+    cutoff = df["date"].max() - pd.Timedelta(days=horizon_days)
+    train = df[df["date"] <= cutoff].copy()
+    test = df[df["date"] > cutoff].copy()
+
+    assert train['date'].max() < test['date'].min(), "Train and test dates overlap"
+    return train, test
