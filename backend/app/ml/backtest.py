@@ -11,18 +11,25 @@ def evaluate_model(model, train: pd.Series, test: pd.Series) -> tuple[float, flo
     pred = model.fit(train).predict(len(test))
     return mae(test, pred), wape(test, pred)
 
+def fill_missing_days(data: pd.DataFrame) -> pd.DataFrame:
+    """One row per prodcut per day. A day with no sales get 0."""
+    parts = []
+    for product_id, g in data.groupby("product_id"):
+        s = g.set_index("date")["units_sold"].sort_index().asfreq("D", fill_value=0)
+        parts.append(pd.DataFrame({"date":s.index, "product_id": product_id, "units_sold": s.values}))
+
+    return pd.concat(parts, ignore_index=True)
 
 def evaluate(models: dict, data: pd.DataFrame, horizon_days: int = 28) -> pd.DataFrame:
     """Backtest every model on every product, holding out the last horizon_days.
-
     Returns one row per product x model: product_id, model, mae, wape.
     """
-    train, test = split_by_time(data, horizon_days)
+    train, test = split_by_time(fill_missing_days(data), horizon_days)
 
     results = []
     for product_id, g in train.groupby("product_id"):
-        test_g = test[test["product_id"] == product_id].sort_values("date")["units_sold"]
-        train_g = g.sort_values("date")["units_sold"]
+        test_g = test[test["product_id"] == product_id].set_index("date")["units_sold"]
+        train_g = g.set_index("date")["units_sold"]
 
         for model_name, model in models.items():
             mae_x, wape_x = evaluate_model(model, train_g, test_g)

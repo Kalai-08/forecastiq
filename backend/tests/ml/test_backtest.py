@@ -38,3 +38,13 @@ def test_backtest_accepts_load_sales_output(db_session):
     results = evaluate({"naive": NaiveForecaster()}, df)
 
     assert len(results) == 1
+
+def test_model_gets_daily_dates_with_gaps_filled():
+    sales = make_sales(1, 100, 42)
+    sales = sales.drop(index=10) # leaving one gap
+    spy = SpyModel()
+
+    evaluate({"spy": spy}, sales)
+
+    assert isinstance(spy.history.index, pd.DatetimeIndex)
+    assert len(spy.history) == 72
