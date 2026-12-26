@@ -3,7 +3,9 @@ import pandas as pd
 
 from app.ml.backtest import evaluate
 from app.ml.synthetic import make_sales
-
+from app.ml.baselines import NaiveForecaster
+from app.services.sales_import import import_sales
+from app.services.sales_data import load_sales
 
 class SpyModel:
     """Fake model that remembers what fit() was given."""
@@ -23,4 +25,16 @@ def test_model_never_sees_test_data():
     evaluate({"spy": spy}, sales)
 
     assert len(spy.history) == 72
-    assert list(spy.history) == list(sales["units"].iloc[:72])
+    assert list(spy.history) == list(sales["units_sold"].iloc[:72])
+
+def test_backtest_accepts_load_sales_output(db_session):
+    sales = pd.DataFrame({
+        "date": pd.date_range("2025-01-01", periods=60).date,
+        "product": "Bread",
+        "units_sold": 10,
+    })
+    import_sales(db_session,1, sales)
+    df= load_sales(db_session, 1)
+    results = evaluate({"naive": NaiveForecaster()}, df)
+
+    assert len(results) == 1

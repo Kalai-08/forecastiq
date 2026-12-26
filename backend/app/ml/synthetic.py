@@ -16,11 +16,11 @@ def make_sales(n_products, n_days, seed) -> pd.DataFrame:
         b = rng.uniform(20, 200)
         gamma = rng.uniform(-0.05, 0.3)
         eps = rng.normal(0,sigma, size=n_days) # noise: normal curve with mean 0 and std dev sigma
-        units = np.maximum(0,np.round(b + gamma*t + s_day + eps)).astype(int)
+        units_sold = np.maximum(0,np.round(b + gamma*t + s_day + eps)).astype(int)
 
         mask = rng.random(n_days) < 0.02
-        units[mask] = 0
+        units_sold[mask] = 0
 
-        res.append(pd.DataFrame({"date":d, "product_id":f"P{p}", "units": units}))
+        res.append(pd.DataFrame({"date":d, "product_id":f"P{p}", "units_sold": units_sold}))
 
     return pd.concat(res, ignore_index=True) #pd.concat gives new dataframe

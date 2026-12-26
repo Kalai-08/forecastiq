@@ -21,8 +21,8 @@ def evaluate(models: dict, data: pd.DataFrame, horizon_days: int = 28) -> pd.Dat
 
     results = []
     for product_id, g in train.groupby("product_id"):
-        test_g = test[test["product_id"] == product_id].sort_values("date")["units"]
-        train_g = g.sort_values("date")["units"]
+        test_g = test[test["product_id"] == product_id].sort_values("date")["units_sold"]
+        train_g = g.sort_values("date")["units_sold"]
 
         for model_name, model in models.items():
             mae_x, wape_x = evaluate_model(model, train_g, test_g)
