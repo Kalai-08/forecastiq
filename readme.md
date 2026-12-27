@@ -139,6 +139,16 @@ python -m pytest -v
 
 Tests use dummy settings and an in-memory SQLite database, so they need neither a `.env` file nor Docker.
 
+### ML core
+
+The forecasting core in `backend/app/ml/` is pure Python (no web or database): synthetic data, time split, metrics (MAE, MAPE, WAPE), baseline models and a backtest. MAPE skips days with zero sales, and WAPE is reported next to MAE.
+
+```powershell
+cd backend
+python -m app.ml.backtest     # per-product and per-model results on synthetic data
+python -m pytest tests/ml -v  # ML tests only
+```
+
 ## Data model (planned)
 
 users, shops, memberships (user, shop and role), products, sales (unique per shop, product and date), model_versions, forecasts, alerts, audit_logs. Details are in [docs](docs/).
