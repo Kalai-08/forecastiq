@@ -11,7 +11,7 @@ def naive_forecast(train: pd.Series, horizon: int) -> np.ndarray:  # horizon : u
 
 # use previous sales avg for future prediction 
 def moving_average_forecast(train: pd.Series, horizon: int, window: int = 7) -> np.ndarray:
-    return MovingAverageForecaster(7).fit(train).predict(horizon)
+    return MovingAverageForecaster(window).fit(train).predict(horizon)
 
 def linear_lag_forecast(train: pd.Series, horizon: int) -> np.ndarray:
     X, y = build_training_set(train)

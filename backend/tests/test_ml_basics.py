@@ -37,3 +37,8 @@ def test_baselines_need_enough_history():
         naive_forecast(pd.Series([1.0, 2.0, 3.0]), 7)
     with pytest.raises(ValueError):
         moving_average_forecast(pd.Series([1.0, 2.0, 3.0]), 3)
+
+def test_moving_average_uses_the_window_argument():
+    s = pd.Series(range(1, 61), dtype=float)
+    assert moving_average_forecast(s, 1, 3)[0] == 59.0
+    assert moving_average_forecast(s, 1, 28)[0] == 46.5
