@@ -1,16 +1,17 @@
 import numpy as np
 import pandas as pd
 from sklearn.linear_model import LinearRegression
+
 from app.ml.features import build_training_set, feature_row
+from app.ml.baselines import SeasonalNaiveForecaster, MovingAverageForecaster
 
 # repeat previous 7 days sales pattern 
 def naive_forecast(train: pd.Series, horizon: int) -> np.ndarray:  # horizon : used to predict future days
-    last7 = np.asarray(train.iloc[-7:], float)
-    return np.tile(last7, int(np.ceil(horizon / 7)))[:horizon]  # np.tile(last7, 2) : repeat 2 times 
+    return SeasonalNaiveForecaster(7).fit(train).predict(horizon)
 
 # use previous sales avg for future prediction 
 def moving_average_forecast(train: pd.Series, horizon: int, window: int = 7) -> np.ndarray:
-    return np.full(horizon, float(train.iloc[-window:].mean()))
+    return MovingAverageForecaster(7).fit(train).predict(horizon)
 
 def linear_lag_forecast(train: pd.Series, horizon: int) -> np.ndarray:
     X, y = build_training_set(train)

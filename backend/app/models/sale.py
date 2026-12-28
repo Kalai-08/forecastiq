@@ -1,6 +1,6 @@
 import datetime as dt
 
-from sqlalchemy import Integer, String, Date, UniqueConstraint, CheckConstraint,ForeignKey
+from sqlalchemy import Integer, Date, UniqueConstraint, CheckConstraint,ForeignKey
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.core.database import Base 

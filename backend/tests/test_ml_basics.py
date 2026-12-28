@@ -1,4 +1,3 @@
-import numpy as np
 import pandas as pd
 
 from app.ml.evaluate import mae, mape, time_split
@@ -31,3 +30,10 @@ def test_naive_repeats_last_week():
 def test_moving_average_is_mean_of_window():
     s = pd.Series([1, 2, 3, 4, 5, 6, 7])
     assert list(moving_average_forecast(s, 3, 7)) == [4.0, 4.0, 4.0]
+
+def test_baselines_need_enough_history():
+    import pytest
+    with pytest.raises(ValueError):
+        naive_forecast(pd.Series([1.0, 2.0, 3.0]), 7)
+    with pytest.raises(ValueError):
+        moving_average_forecast(pd.Series([1.0, 2.0, 3.0]), 3)

@@ -26,7 +26,7 @@ def validate_sales(df: pd.DataFrame) -> list[RowError]:
         errors.append(RowError(i+2, f"invalid date '{df.loc[i, 'date']}'"))
 
     for i in df.index[df["product"].isna() | (df["product"].astype(str).str.strip() == "")]:
-        errors.append(RowError(i+2, f"product is empty"))
+        errors.append(RowError(i+2, "product is empty"))
 
     units = pd.to_numeric(
         df["units_sold"],
@@ -37,7 +37,7 @@ def validate_sales(df: pd.DataFrame) -> list[RowError]:
 
     dup = df.assign(product = df["product"].str.strip()).duplicated(["date", "product"], keep = "first")
     for i in df.index[dup]:
-        errors.append(RowError(i+2, f"duplicated date and product"))
+        errors.append(RowError(i+2, "duplicated date and product"))
 
     return sorted(errors, key = lambda e: e.row)
 
