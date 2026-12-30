@@ -48,3 +48,21 @@ def test_model_gets_daily_dates_with_gaps_filled():
 
     assert isinstance(spy.history.index, pd.DatetimeIndex)
     assert len(spy.history) == 72
+
+def test_products_without_test_period_skipped():
+    sales_1 = pd.DataFrame({
+        "date": pd.date_range("2027-01-01", periods=100),
+        "product_id": "product_1",
+        "units_sold": 14
+    })
+
+    sales_2 = pd.DataFrame({
+        "date": pd.date_range("2027-01-01", periods=60),
+        "product_id": "product_2",
+        "units_sold": 42
+    })
+
+    results = evaluate({"model":NaiveForecaster()}, pd.concat([sales_1, sales_2]))
+
+    assert list(results["product_id"]) == ["product_1"]
+    assert len(results.attrs["skipped"]) == 1

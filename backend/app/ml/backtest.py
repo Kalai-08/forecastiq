@@ -26,11 +26,15 @@ def evaluate(models: dict, data: pd.DataFrame, horizon_days: int = 28) -> pd.Dat
     """
     train, test = split_by_time(fill_missing_days(data), horizon_days)
 
-    results = []
+    results, skipped = [], []
     for product_id, g in train.groupby("product_id"):
         test_g = test[test["product_id"] == product_id].set_index("date")["units_sold"]
         train_g = g.set_index("date")["units_sold"]
 
+        if len(test_g) == 0:
+            skipped.append(f"Product {product_id} has no sales in the test period")
+            continue
+        
         for model_name, model in models.items():
             mae_x, wape_x = evaluate_model(model, train_g, test_g)
             results.append(
@@ -42,7 +46,9 @@ def evaluate(models: dict, data: pd.DataFrame, horizon_days: int = 28) -> pd.Dat
                 }
             )
 
-    return pd.DataFrame(results)
+    res = pd.DataFrame(results)
+    res.attrs["skipped"] = skipped
+    return res
 
 
 def summarize(results: pd.DataFrame) -> pd.DataFrame:
