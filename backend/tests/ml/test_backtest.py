@@ -66,3 +66,11 @@ def test_products_without_test_period_skipped():
 
     assert list(results["product_id"]) == ["product_1"]
     assert len(results.attrs["skipped"]) == 1
+
+def test_window_function():
+    sales = make_sales(1, 200, 42)
+    results = evaluate({"Naive":NaiveForecaster()}, sales, n_windows=3)
+
+    assert len(results) == 3
+    assert list(results["window"]) == [1,2,3]
+    assert results["mae"].nunique() > 1
