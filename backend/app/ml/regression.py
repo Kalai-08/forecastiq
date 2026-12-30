@@ -10,10 +10,13 @@ logger = logging.getLogger(__name__)
 MIN_DAYS = 56
 
 class LinearLagForecaster:
+    algorithm = "linear_lags"
+
     def fit(self, history) -> "LinearLagForecaster":
         self.history = history
         self.fallback = None
         self.model = None
+        self.train_rows = 0
 
         if len(history) < MIN_DAYS:
             logger.warning("Not enough days...(At least 56 days needed)")
@@ -24,6 +27,7 @@ class LinearLagForecaster:
         x,y = build_training_set(self.history)
         self.columns = list(x.columns)
         self.model = model.fit(x,y)
+        self.train_rows = len(x)
         return self
 
     def predict(self, horizon: int) -> np.ndarray:
