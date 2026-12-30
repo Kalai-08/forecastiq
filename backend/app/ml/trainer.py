@@ -7,7 +7,8 @@ import numpy as np
 import pandas as pd
 from sklearn.linear_model import LinearRegression
 
-from app.ml.evaluate import mae, time_split
+from app.ml.metrics import mae
+from app.ml.split import time_split
 from app.ml.features import MIN_HISTORY, build_training_set, feature_row
 from app.ml.models import seasonal_naive_forecast 
 

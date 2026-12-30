@@ -4,7 +4,8 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 import pandas as pd
-from app.ml.evaluate import mae, mape, time_split
+from app.ml.metrics import mae, mape
+from app.ml.split import time_split
 from app.ml.models import moving_average_forecast, seasonal_naive_forecast, linear_lag_forecast
 
 TEST_DAYS = 28
