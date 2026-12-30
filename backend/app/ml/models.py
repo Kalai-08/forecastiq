@@ -6,7 +6,7 @@ from app.ml.features import build_training_set, feature_row
 from app.ml.baselines import SeasonalNaiveForecaster, MovingAverageForecaster
 
 # repeat previous 7 days sales pattern 
-def naive_forecast(train: pd.Series, horizon: int) -> np.ndarray:  # horizon : used to predict future days
+def seasonal_naive_forecast(train: pd.Series, horizon: int) -> np.ndarray:  # horizon : used to predict future days
     return SeasonalNaiveForecaster(7).fit(train).predict(horizon)
 
 # use previous sales avg for future prediction 

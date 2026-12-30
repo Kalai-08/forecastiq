@@ -9,7 +9,7 @@ from sklearn.linear_model import LinearRegression
 
 from app.ml.evaluate import mae, time_split
 from app.ml.features import MIN_HISTORY, build_training_set, feature_row
-from app.ml.models import naive_forecast 
+from app.ml.models import seasonal_naive_forecast 
 
 TEST_DAYS = 28
 MIN_TRAIN_ROWS = 60
@@ -70,6 +70,8 @@ def train_product(series: pd.Series) -> TrainResult:
     train, test = time_split(series, TEST_DAYS)
     check = LagModel().fit(train)  # temp model train
     model_mae = mae(test, check.forecast(TEST_DAYS))
-    baseline_mae = mae(test, naive_forecast(train, TEST_DAYS))
+    # Baseline is seasonal_naive_7 (repeat last week), not naive_last (repeat yesterday):
+    # shop sales follow a weekly pattern, so it is the harder baseline to beat.
+    baseline_mae = mae(test, seasonal_naive_forecast(train, TEST_DAYS))
     final = LagModel().fit(series)
     return TrainResult(final, model_mae, baseline_mae, final.train_rows)

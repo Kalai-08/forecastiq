@@ -61,8 +61,8 @@ if __name__ == "__main__":
     sales = make_sales(n_products=5, n_days=365, seed=42)
 
     models = {
-        "naive": NaiveForecaster(),
-        "seasonal_naive": SeasonalNaiveForecaster(),
+        "naive_last": NaiveForecaster(),
+        "seasonal_naive_7": SeasonalNaiveForecaster(),
         "moving_avg": MovingAverageForecaster(),
     }
 
