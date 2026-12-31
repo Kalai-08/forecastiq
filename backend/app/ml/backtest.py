@@ -11,31 +11,52 @@ def evaluate_model(model, train: pd.Series, test: pd.Series) -> tuple[float, flo
     pred = model.fit(train).predict(len(test))
     return mae(test, pred), wape(test, pred)
 
+def fill_missing_days(data: pd.DataFrame) -> pd.DataFrame:
+    """One row per prodcut per day. A day with no sales get 0."""
+    parts = []
+    for product_id, g in data.groupby("product_id"):
+        s = g.set_index("date")["units_sold"].sort_index().asfreq("D", fill_value=0)
+        parts.append(pd.DataFrame({"date":s.index, "product_id": product_id, "units_sold": s.values}))
 
-def evaluate(models: dict, data: pd.DataFrame, horizon_days: int = 28) -> pd.DataFrame:
-    """Backtest every model on every product, holding out the last horizon_days.
+    return pd.concat(parts, ignore_index=True)
 
-    Returns one row per product x model: product_id, model, mae, wape.
+def evaluate(models: dict, data: pd.DataFrame, horizon_days: int = 28, n_windows: int = 1) -> pd.DataFrame:
+    """Backtest every model on every product over n_windows test periods of horizon_days.
+    Window n_windows is the latest; each earlier window ends horizon_days before the next.
+    Returns one row per product x window x model: product_id, model, mae, wape, window.
     """
-    train, test = split_by_time(data, horizon_days)
+    data = fill_missing_days(data)
 
-    results = []
-    for product_id, g in train.groupby("product_id"):
-        test_g = test[test["product_id"] == product_id].sort_values("date")["units"]
-        train_g = g.sort_values("date")["units"]
+    results, skipped = [], []
+    for i in range(1, n_windows+1):
+        d_offset = (n_windows - i)* horizon_days
+        end_date = data["date"].max() - pd.Timedelta(days=d_offset)
+        past = data[data["date"] <= end_date]
+        train, test = split_by_time(past, horizon_days)
 
-        for model_name, model in models.items():
-            mae_x, wape_x = evaluate_model(model, train_g, test_g)
-            results.append(
-                {
-                    "product_id": product_id,
-                    "model": model_name,
-                    "mae": mae_x,
-                    "wape": wape_x
-                }
-            )
+        for product_id, g in train.groupby("product_id"):
+            test_g = test[test["product_id"] == product_id].set_index("date")["units_sold"]
+            train_g = g.set_index("date")["units_sold"]
 
-    return pd.DataFrame(results)
+            if len(test_g) == 0:
+                skipped.append(f"Product {product_id} has no sales in the test period")
+                continue
+            
+            for model_name, model in models.items():
+                mae_x, wape_x = evaluate_model(model, train_g, test_g)
+                results.append(
+                    {
+                        "product_id": product_id,
+                        "model": model_name,
+                        "mae": mae_x,
+                        "wape": wape_x,
+                        "window": i
+                    }
+                )
+
+    res = pd.DataFrame(results)
+    res.attrs["skipped"] = skipped
+    return res
 
 
 def summarize(results: pd.DataFrame) -> pd.DataFrame:
@@ -48,8 +69,8 @@ if __name__ == "__main__":
     sales = make_sales(n_products=5, n_days=365, seed=42)
 
     models = {
-        "naive": NaiveForecaster(),
-        "seasonal_naive": SeasonalNaiveForecaster(),
+        "naive_last": NaiveForecaster(),
+        "seasonal_naive_7": SeasonalNaiveForecaster(),
         "moving_avg": MovingAverageForecaster(),
     }
 

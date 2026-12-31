@@ -38,7 +38,7 @@ def test_trains_saves_file_and_records_version(db_session, tmp_path):
     assert row.version == 1 and row.is_active is True
     assert row.artifact_path.endswith("v1.joblib") and not row.artifact_path.startswith("/")
     model = joblib.load(tmp_path / row.artifact_path)
-    assert len(model.forecast(28)) == 28
+    assert len(model.predict(28)) == 28
 
 
 def test_second_run_makes_v2_the_only_active(db_session, tmp_path):

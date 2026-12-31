@@ -1,7 +1,7 @@
 import numpy as np
 import pandas as pd
 
-from app.ml.evaluate import rolling_origin_splits
+from app.ml.split import rolling_origin_splits
 from app.ml.harness import evaluate_models, summarize
 
 

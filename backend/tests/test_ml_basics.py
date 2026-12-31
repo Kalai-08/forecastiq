@@ -1,7 +1,8 @@
 import pandas as pd
 
-from app.ml.evaluate import mae, mape, time_split
-from app.ml.models import moving_average_forecast, naive_forecast
+from app.ml.metrics import mae, mape
+from app.ml.split import time_split
+from app.ml.models import moving_average_forecast, seasonal_naive_forecast
 
 
 def test_mae_and_mape_known_example():
@@ -22,7 +23,7 @@ def test_time_split_keeps_order():
 
 def test_naive_repeats_last_week():
     s = pd.Series(range(30))
-    pred = naive_forecast(s, 10)
+    pred = seasonal_naive_forecast(s, 10)
     assert list(pred[:7]) == list(range(23, 30))
     assert len(pred) == 10
 
@@ -34,7 +35,7 @@ def test_moving_average_is_mean_of_window():
 def test_baselines_need_enough_history():
     import pytest
     with pytest.raises(ValueError):
-        naive_forecast(pd.Series([1.0, 2.0, 3.0]), 7)
+        seasonal_naive_forecast(pd.Series([1.0, 2.0, 3.0]), 7)
     with pytest.raises(ValueError):
         moving_average_forecast(pd.Series([1.0, 2.0, 3.0]), 3)
 

@@ -5,10 +5,10 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 import pandas as pd
 from app.ml.harness import evaluate_models, summarize
-from app.ml.models import linear_lag_forecast, moving_average_forecast, naive_forecast
+from app.ml.models import linear_lag_forecast, moving_average_forecast, seasonal_naive_forecast
 
 MODELS = {
-    "naive (last 7 days)": naive_forecast,
+    "seasonal_naive_7 (last 7 days)": seasonal_naive_forecast,
     "moving average 7": lambda train, h: moving_average_forecast(train, h, 7),
     "moving average 28": lambda train, h: moving_average_forecast(train, h, 28),
     "linear + lags": linear_lag_forecast,
