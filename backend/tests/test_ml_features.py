@@ -2,7 +2,7 @@ import numpy as np
 import pandas as pd
 
 from app.ml.features import feature_row
-from app.ml.models import linear_lag_forecast
+from app.ml.regression import LinearLagForecaster
 
 
 def make_series(n=120):
@@ -29,6 +29,6 @@ def test_features_ignore_today_and_future():
 
 def test_forecast_length_and_non_negative():
     s = make_series()
-    pred = linear_lag_forecast(s, 14)
+    pred = LinearLagForecaster().fit(s).predict(14)
     assert len(pred) == 14
     assert (pred >= 0).all()

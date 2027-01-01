@@ -2,7 +2,7 @@ import pandas as pd
 
 from app.ml.metrics import mae, mape
 from app.ml.split import time_split
-from app.ml.models import moving_average_forecast, seasonal_naive_forecast
+from app.ml.baselines import SeasonalNaiveForecaster, MovingAverageForecaster
 
 
 def test_mae_and_mape_known_example():
@@ -23,23 +23,23 @@ def test_time_split_keeps_order():
 
 def test_naive_repeats_last_week():
     s = pd.Series(range(30))
-    pred = seasonal_naive_forecast(s, 10)
+    pred = SeasonalNaiveForecaster().fit(s).predict(10)
     assert list(pred[:7]) == list(range(23, 30))
     assert len(pred) == 10
 
 
 def test_moving_average_is_mean_of_window():
     s = pd.Series([1, 2, 3, 4, 5, 6, 7])
-    assert list(moving_average_forecast(s, 3, 7)) == [4.0, 4.0, 4.0]
+    assert list(MovingAverageForecaster(7).fit(s).predict(3)) == [4.0, 4.0, 4.0]
 
 def test_baselines_need_enough_history():
     import pytest
     with pytest.raises(ValueError):
-        seasonal_naive_forecast(pd.Series([1.0, 2.0, 3.0]), 7)
+        SeasonalNaiveForecaster().fit(pd.Series([1.0, 2.0, 3.0])).predict(7)
     with pytest.raises(ValueError):
-        moving_average_forecast(pd.Series([1.0, 2.0, 3.0]), 3)
+        MovingAverageForecaster(7).fit(pd.Series([1.0, 2.0, 3.0])).predict(3)
 
 def test_moving_average_uses_the_window_argument():
     s = pd.Series(range(1, 61), dtype=float)
-    assert moving_average_forecast(s, 1, 3)[0] == 59.0
-    assert moving_average_forecast(s, 1, 28)[0] == 46.5
+    assert MovingAverageForecaster(3).fit(s).predict(1) == 59.0
+    assert MovingAverageForecaster(28).fit(s).predict(1) == 46.5

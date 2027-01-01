@@ -104,3 +104,23 @@ def test_fake_models():
     assert final.loc["flat10","skill"] == 1
     assert final.loc["flat0","skill"] == 0
     assert final.loc["flat10","win_rate"] == 1
+
+class SpyModel2:
+    """Fake model that remembers what fit() was given."""
+
+    def __init__(self):
+        self.history = []
+
+    def fit(self, history: pd.Series) -> "SpyModel":
+        self.history.append(len(history))
+        return self
+
+    def predict(self, horizon: int) -> np.ndarray:
+        return np.zeros(horizon)
+
+def test_rolling_windows_never_see_test_data():
+    sales = make_sales(1, 200, 42)
+    spy2 = SpyModel2()
+    results = evaluate({"spy2": spy2}, sales, n_windows= 3)
+
+    assert spy2.history == [116, 144, 172]
