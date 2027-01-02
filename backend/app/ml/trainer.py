@@ -8,7 +8,7 @@ import pandas as pd
 from app.ml.metrics import mae
 from app.ml.split import time_split
 from app.ml.features import MIN_HISTORY
-from app.ml.models import seasonal_naive_forecast 
+from app.ml.baselines import SeasonalNaiveForecaster
 from app.ml.regression import LinearLagForecaster
 
 TEST_DAYS = 28
@@ -42,6 +42,6 @@ def train_product(series: pd.Series) -> TrainResult:
     model_mae = mae(test, check.predict(TEST_DAYS))
     # Baseline is seasonal_naive_7 (repeat last week), not naive_last (repeat yesterday):
     # shop sales follow a weekly pattern, so it is the harder baseline to beat.
-    baseline_mae = mae(test, seasonal_naive_forecast(train, TEST_DAYS))
+    baseline_mae = mae(test, SeasonalNaiveForecaster(7).fit(train).predict(TEST_DAYS))
     final = LinearLagForecaster().fit(series)
     return TrainResult(final, model_mae, baseline_mae, final.train_rows)

@@ -59,8 +59,23 @@ def evaluate(models: dict, data: pd.DataFrame, horizon_days: int = 28, n_windows
     return res
 
 
-def summarize(results: pd.DataFrame) -> pd.DataFrame:
+def summarize(results: pd.DataFrame, baseline: str | None = None) -> pd.DataFrame:
     """Mean MAE and WAPE per model (each product counts equally), lowest MAE first."""
+
+    if baseline is not None:
+        res_copy = results.copy()
+        baseline_mae = res_copy[res_copy["model"] == baseline].set_index(["product_id", "window"])["mae"]
+
+        res_copy["baseline_mae"] = [baseline_mae[r,c] for r,c in zip(res_copy["product_id"], res_copy["window"])]
+        res_copy["skill"] = 1 - res_copy["mae"]/res_copy["baseline_mae"]
+        res_copy["win"] = res_copy["mae"] < res_copy["baseline_mae"]
+
+        summary = res_copy.groupby("model").agg(
+            mae=("mae", "mean"), wape=("wape", "mean"),
+            skill=("skill", "mean"), win_rate=("win", "mean"),
+        )
+        return summary.sort_values("mae")
+    
     summary = results.groupby("model")[["mae", "wape"]].mean()
     return summary.sort_values("mae")
 

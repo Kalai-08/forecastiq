@@ -3,7 +3,6 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from app.ml.models import linear_lag_forecast
 from app.ml.trainer import MIN_SERIES_DAYS, NotEnoughData, train_product
 from app.ml.regression import LinearLagForecaster
 
@@ -13,12 +12,6 @@ def make_series(days=200, seed=0):
     weekly = np.array([10, 12, 11, 13, 20, 30, 25], float)
     values = weekly[idx.day_of_week] + rng.normal(0, 1, days)
     return pd.Series(np.clip(values, 0, None).round(), index=idx)
-
-
-def test_LinearLagForecaster_matches_existing_function():
-    s = make_series()
-    assert np.allclose(LinearLagForecaster().fit(s).predict(28), linear_lag_forecast(s, 28))
-
 
 def test_forecast_length_and_never_negative():
     preds = LinearLagForecaster().fit(make_series()).predict(28)

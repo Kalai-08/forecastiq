@@ -1,7 +1,7 @@
 import numpy as np
 import pandas as pd
 
-from app.ml.backtest import evaluate
+from app.ml.backtest import evaluate, summarize
 from app.ml.synthetic import make_sales
 from app.ml.baselines import NaiveForecaster
 from app.services.sales_import import import_sales
@@ -74,3 +74,53 @@ def test_window_function():
     assert len(results) == 3
     assert list(results["window"]) == [1,2,3]
     assert results["mae"].nunique() > 1
+
+class flat10:
+    def fit(self, history) -> "flat10":
+        self.history = history
+        return self
+
+    def predict(self, horizon: int) -> np.ndarray:
+        return np.tile(10,horizon)
+
+class flat0:
+    def fit(self, history) -> "flat0":
+        self.history = history
+        return self
+
+    def predict(self, horizon: int) -> np.ndarray:
+        return np.tile(0,horizon)
+
+def test_fake_models():
+    data = pd.DataFrame({
+        "date": pd.date_range("2027-01-01", periods=200),
+        "product_id" : 1,
+        "units_sold" : 10
+    })
+
+    results = evaluate({"flat10": flat10(), "flat0": flat0()}, data,  n_windows=3)
+    final = summarize(results, baseline="flat0")
+
+    assert final.loc["flat10","skill"] == 1
+    assert final.loc["flat0","skill"] == 0
+    assert final.loc["flat10","win_rate"] == 1
+
+class SpyModel2:
+    """Fake model that remembers what fit() was given."""
+
+    def __init__(self):
+        self.history = []
+
+    def fit(self, history: pd.Series) -> "SpyModel":
+        self.history.append(len(history))
+        return self
+
+    def predict(self, horizon: int) -> np.ndarray:
+        return np.zeros(horizon)
+
+def test_rolling_windows_never_see_test_data():
+    sales = make_sales(1, 200, 42)
+    spy2 = SpyModel2()
+    results = evaluate({"spy2": spy2}, sales, n_windows= 3)
+
+    assert spy2.history == [116, 144, 172]
