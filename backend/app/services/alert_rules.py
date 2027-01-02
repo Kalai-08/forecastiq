@@ -8,7 +8,7 @@ class StockAlert:
     stockout_date: dt.date
     days_left: int
     reorder_by: dt.date
-    msg: str 
+    message: str 
 
 def check_stock(
         product: str,
@@ -43,12 +43,12 @@ def check_stock(
     else:
         severity = "info"
 
-    msg = (f"{product}: stock {stock} runs out on {stockout_date.isoformat()} (covers {days_left} days). Reorder by {reorder_by.isoformat()}.")
+    message = (f"{product}: stock {stock} runs out on {stockout_date.isoformat()} (covers {days_left} days). Reorder by {reorder_by.isoformat()}.")
 
     return StockAlert(
         severity,
         stockout_date,
         days_left,
         reorder_by,
-        msg
+        message
     )

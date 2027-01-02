@@ -19,7 +19,7 @@ def test_stock_that_runs_out_gives_alert_with_dates():
     assert alert.days_left == 9
     assert alert.reorder_by == START + dt.timedelta(days=6)   # 3 days lead time
     assert alert.severity == "warning"
-    assert "Bread" in alert.msg and "2025-01-10" in alert.msg 
+    assert "Bread" in alert.message and "2025-01-10" in alert.message 
 
 
 def test_already_too_late_is_critical_and_reorder_is_today():
